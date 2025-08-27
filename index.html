@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>GameHub — Neon Edition</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-1: #05060a;
+    --bg-2: #071026;
+    --glass: rgba(255,255,255,0.04);
+    --neon-1: #7c3aed;   /* purple */
+    --neon-2: #ff2d95;   /* pink */
+    --neon-3: #06b6d4;   /* cyan */
+    --accent: linear-gradient(90deg,var(--neon-2),var(--neon-1));
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    background: radial-gradient(1200px 600px at 10% 10%, rgba(124,58,237,0.08), transparent 8%),
+                radial-gradient(1000px 500px at 90% 80%, rgba(255,45,149,0.06), transparent 8%),
+                linear-gradient(180deg,var(--bg-1),var(--bg-2));
+    color:#e6eef8;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    overflow-y:auto;
+  }
+
+  /* page container */
+  .container { max-width:1200px; margin:28px auto; padding:20px; }
+
+  /* ---------- animated gradient background bands ---------- */
+  .bg-bands {
+    position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      linear-gradient(90deg, rgba(124,58,237,0.06), rgba(255,45,149,0.06), rgba(6,182,212,0.03));
+    background-size: 300% 300%;
+    animation: moveBG 16s linear infinite;
+    mix-blend-mode: screen;
+    opacity:0.9;
+  }
+  @keyframes moveBG { 0%{ background-position:0% 50% } 50%{ background-position:100% 50% } 100%{ background-position:0% 50% } }
+
+  /* header */
+  header.appbar{
+    position:sticky; top:16px; z-index:30; display:flex; align-items:center; justify-content:space-between;
+    padding:12px 18px; border-radius:14px; backdrop-filter: blur(8px);
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    box-shadow: 0 6px 30px rgba(2,6,23,0.6);
+  }
+  .brand {
+    display:flex; align-items:center; gap:12px;
+  }
+  .logo {
+    width:56px; height:56px; border-radius:12px; display:flex; align-items:center; justify-content:center;
+    background: linear-gradient(135deg, var(--neon-2), var(--neon-1));
+    box-shadow: 0 8px 26px rgba(124,58,237,0.22), 0 4px 12px rgba(255,45,149,0.08);
+    font-weight:800; font-size:20px;
+  }
+  .site-title { font-weight:800; font-size:18px; letter-spacing:0.6px; }
+  .site-sub { font-size:12px; color:rgba(230,238,255,0.65) }
+
+  /* profile */
+  .profile{ display:flex; align-items:center; gap:12px;}
+  .avatar { width:44px; height:44px; border-radius:10px; display:flex; align-items:center; justify-content:center;
+            background: linear-gradient(90deg,var(--neon-3),var(--neon-1)); font-weight:700; color:#021; box-shadow: 0 6px 18px rgba(6,182,212,0.12); }
+  .logout { padding:8px 12px; border-radius:10px; border:1px solid rgba(255,255,255,0.06);
+           background:transparent; color:#e6eef8; cursor:pointer; transition:0.2s; font-weight:600; }
+  .logout:hover { transform:translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.55), 0 0 18px rgba(124,58,237,0.12) }
+
+  /* ---------- SPLASH ---------- */
+  #splash {
+    position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; flex-direction:column;
+    gap:18px; background: linear-gradient(180deg, rgba(2,6,23,0.98), rgba(3,7,30,0.96));
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .splash-card {
+    width:min(820px,92%); padding:28px; border-radius:18px; backdrop-filter: blur(10px);
+    border:1px solid rgba(255,255,255,0.03); box-shadow: 0 30px 90px rgba(2,6,23,0.7);
+    display:flex; gap:20px; align-items:center;
+  }
+  .splash-left { width:48%; display:flex; flex-direction:column; gap:12px; }
+  .splash-right { width:52%; display:flex; align-items:center; justify-content:center; }
+
+  .splash-title { font-size:36px; font-weight:900; letter-spacing:1px; background: linear-gradient(90deg,var(--neon-2),var(--neon-1)); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .splash-sub { color:rgba(230,238,255,0.75); font-size:14px; }
+
+  /* neon button */
+  .btn-neon {
+    display:inline-flex; gap:10px; align-items:center; padding:12px 18px; border-radius:12px;
+    background: radial-gradient(circle at 20% 20%, rgba(255,255,255,0.06), transparent 25%), var(--accent);
+    color:white; font-weight:700; border:none; cursor:pointer; box-shadow: 0 10px 40px rgba(124,58,237,0.18);
+    transition: transform .18s ease, box-shadow .18s ease;
+  }
+  .btn-neon:hover { transform: translateY(-4px) scale(1.02); box-shadow: 0 14px 60px rgba(124,58,237,0.30); }
+  .btn-ghost { padding:8px 12px; border-radius:10px; background:transparent; border:1px solid rgba(255,255,255,0.06); color: #e6eef8; cursor:pointer; }
+
+  /* ---------- cards / hub ---------- */
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px; padding:14px; box-shadow: 0 6px 30px rgba(2,6,23,0.55);
+    border: 1px solid rgba(255,255,255,0.02);
+  }
+  .games-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin-top:12px; }
+  .game-tile {
+    border-radius:12px; padding:12px; position:relative; overflow:hidden; cursor:pointer;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    transition: transform .28s ease, box-shadow .28s ease;
+    border: 1px solid rgba(255,255,255,0.02);
+  }
+  .game-tile::before{
+    content:''; position:absolute; inset:0; background: linear-gradient(120deg, rgba(124,58,237,0.06), rgba(255,45,149,0.04));
+    transform: translateY(100%); transition: transform .6s cubic-bezier(.2,.9,.2,1); pointer-events:none;
+  }
+  .game-tile:hover { transform:translateY(-8px) scale(1.02); box-shadow: 0 18px 50px rgba(0,0,0,0.65); }
+  .game-tile:hover::before { transform: translateY(0%); }
+
+  .game-title { font-weight:800; margin-bottom:6px; font-size:16px; color: #fff; }
+  .game-desc { font-size:13px; color: rgba(230,238,255,0.70); margin-bottom:10px; }
+  .game-actions { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+
+  /* neon play button smaller */
+  .play-btn {
+    padding:8px 12px; border-radius:10px; font-weight:800; border:0; color:white;
+    background: linear-gradient(90deg,var(--neon-3),var(--neon-1));
+    box-shadow: 0 6px 20px rgba(6,182,212,0.12);
+    transition: transform .16s ease;
+  }
+  .play-btn:active{ transform:translateY(2px); }
+
+  /* ---------- game area ---------- */
+  #gameSection { margin-top:16px; display:none; opacity:0; transform:translateY(8px); transition:opacity .35s, transform .35s; }
+  #gameSection.show { display:block; opacity:1; transform:translateY(0); }
+  #gameArea { margin-top:12px; min-height:220px; }
+
+  /* inputs, boards */
+  input, select, textarea { background: rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.04); color:inherit; padding:10px; border-radius:8px; outline:none; }
+  .board-cell { display:flex; align-items:center; justify-content:center; background: rgba(255,255,255,0.02); border-radius:8px; font-weight:700; font-size:20px; padding:6px; }
+  .grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .grid-4{ display:grid; grid-template-columns:repeat(4,1fr); gap:8px; }
+
+  /* small helpers */
+  .muted { color: rgba(230,238,255,0.65); font-size:13px; }
+  .small { font-size:12px; color:rgba(230,238,255,0.6); }
+
+  /* responsive tweaks */
+  @media (max-width:900px){
+    .splash-card{ flex-direction:column; gap:18px }
+    .splash-left, .splash-right { width:100% }
+    .games-grid { grid-template-columns: repeat(auto-fit, minmax(180px,1fr)) }
+  }
+</style>
+</head>
+<body>
+<div class="bg-bands"></div>
+
+<!-- SPLASH -->
+<div id="splash">
+  <div class="splash-card">
+    <div class="splash-left">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--neon-2),var(--neon-1));display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;color:white;box-shadow: 0 20px 60px rgba(124,58,237,0.2)">GH</div>
+        <div>
+          <div class="splash-title">GameHub — Neon Edition</div>
+          <div class="splash-sub">A plataforma com vários jogos integrados. Crie sua conta e salve seu progresso localmente.</div>
+        </div>
+      </div>
+
+      <div style="margin-top:18px; display:flex; gap:12px; align-items:center;">
+        <button id="enterBtn" class="btn-neon">Entrar</button>
+        <button id="enterGuest" class="btn-ghost">Entrar como Convidado</button>
+      </div>
+
+      <div style="margin-top:10px" class="small muted">Dica: registre um usuário para salvar pontuações e ver seu nome no cabeçalho.</div>
+    </div>
+
+    <div class="splash-right">
+      <!-- decorative animated mockup -->
+      <div style="width:320px;height:220px;border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(0,0,0,0.15));display:flex;align-items:center;justify-content:center;box-shadow: 0 8px 40px rgba(2,6,23,0.6);">
+        <div style="text-align:center">
+          <div style="font-size:56px;font-weight:800;background:linear-gradient(90deg,var(--neon-1),var(--neon-2));-webkit-background-clip:text;background-clip:text;color:transparent">PLAY</div>
+          <div class="small muted" style="margin-top:8px">Mais de 10 jogos — integrado</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- APP ROOT -->
+<div class="container" id="appRoot" style="display:none; position:relative; z-index:10">
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo">GH</div>
+      <div>
+        <div class="site-title">GameHub</div>
+        <div class="site-sub">Neon Edition</div>
+      </div>
+    </div>
+
+    <div class="profile">
+      <div id="welcomeText" class="muted small">Bem-vindo</div>
+      <div id="userBadge" class="avatar" style="display:none">JD</div>
+      <button id="btnLogout" class="logout" style="display:none">Sair</button>
+    </div>
+  </header>
+
+  <!-- AUTH CARD -->
+  <section id="authSection" class="card" style="display:block;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div>
+        <h2 style="margin-bottom:6px">Entre no GameHub</h2>
+        <div class="muted small">Use usuário + senha</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="showRegisterBtn" class="btn-ghost">Cadastrar</button>
+        <button id="showHubGuest" class="btn-neon">Entrar como Convidado</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <label class="small muted">Usuário</label>
+        <input id="loginUser" placeholder="seuusuario" />
+      </div>
+      <div style="width:220px">
+        <label class="small muted">Senha</label>
+        <input id="loginPass" type="password" placeholder="••••••" />
+      </div>
+      <div style="align-self:end">
+        <button id="btnLogin" class="btn-neon">Entrar</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REGISTER -->
+  <section id="registerSection" class="card" style="display:none;margin-top:12px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <h3>Cadastrar novo usuário</h3>
+        <div class="small muted">Usuário e senha serão salvos localmente</div>
+      </div>
+      <div>
+        <button id="hideRegister" class="btn-ghost">Voltar</button>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:12px;flex-wrap:wrap">
+      <div style="flex:1;min-width:200px">
+        <label class="small muted">Usuário</label>
+        <input id="regUser" placeholder="seuusuario" />
+      </div>
+      <div style="width:220px">
+        <label class="small muted">Senha</label>
+        <input id="regPass" type="password" placeholder="min 4 caracteres" />
+      </div>
+      <div style="align-self:end">
+        <button id="btnRegister" class="btn-neon">Criar conta</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HUB -->
+  <section id="hubSection" class="card" style="display:none;margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <div>
+        <h2>Selecione um jogo</h2>
+        <div class="small muted">Clique em Jogar para começar</div>
+      </div>
+      <div style="text-align:right">
+        <div class="muted small">Usuário: <strong id="userLabel"></strong></div>
+      </div>
+    </div>
+
+    <div class="games-grid" id="gamesGrid" style="margin-top:12px">
+      <!-- tiles injetadas por JS -->
+    </div>
+  </section>
+
+  <!-- GAME AREA -->
+  <section id="gameSection" class="card" style="display:none;margin-top:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <h3 id="gameTitle">Jogo</h3>
+        <div class="small muted" id="gameSubtitle"></div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button id="btnRestart" class="btn-ghost">Reiniciar</button>
+        <button id="btnBack" class="btn-ghost">Voltar</button>
+      </div>
+    </div>
+    <div id="gameArea" style="margin-top:12px"></div>
+  </section>
+
+  <footer style="margin-top:18px;text-align:center;color:#9fb0df;font-size:13px">
+    © <span id="yearFoot"></span> GameHub — Neon Edition (demo local)
+  </footer>
+</div>
+
+<script>
+/* ================== UTIL / STORAGE ================== */
+const LS_USERS = "gamehub_neon_users_v1";
+const LS_CURRENT = "gamehub_neon_current_v1";
+
+function getUsers(){ try{ return JSON.parse(localStorage.getItem(LS_USERS) || "{}"); }catch(e){ return {}; } }
+function saveUsers(obj){ localStorage.setItem(LS_USERS, JSON.stringify(obj)); }
+function setCurrent(u){ localStorage.setItem(LS_CURRENT, JSON.stringify(u)); }
+function getCurrent(){ try{ return JSON.parse(localStorage.getItem(LS_CURRENT)); }catch(e){ return null; } }
+function clearCurrent(){ localStorage.removeItem(LS_CURRENT); }
+
+document.getElementById('yearFoot').innerText = new Date().getFullYear();
+
+/* elements */
+const splash = document.getElementById('splash');
+const appRoot = document.getElementById('appRoot');
+const enterBtn = document.getElementById('enterBtn');
+const enterGuest = document.getElementById('enterGuest');
+const showRegisterBtn = document.getElementById('showRegisterBtn');
+const hideRegister = document.getElementById('hideRegister');
+const btnRegister = document.getElementById('btnRegister');
+const btnLogin = document.getElementById('btnLogin');
+const showHubGuest = document.getElementById('showHubGuest');
+const btnLogout = document.getElementById('btnLogout');
+const userLabel = document.getElementById('userLabel');
+const userBadge = document.getElementById('userBadge');
+const welcomeText = document.getElementById('welcomeText');
+
+const authSection = document.getElementById('authSection');
+const registerSection = document.getElementById('registerSection');
+const hubSection = document.getElementById('hubSection');
+const gamesGrid = document.getElementById('gamesGrid');
+const gameSection = document.getElementById('gameSection');
+const gameArea = document.getElementById('gameArea');
+const gameTitle = document.getElementById('gameTitle');
+const gameSubtitle = document.getElementById('gameSubtitle');
+const btnBack = document.getElementById('btnBack');
+const btnRestart = document.getElementById('btnRestart');
+
+/* splash behavior */
+enterBtn.addEventListener('click', ()=> openApp());
+enterGuest.addEventListener('click', ()=> { setCurrent({ username: 'Convidado' }); openApp(); });
+
+window.addEventListener('load', ()=> {
+  setTimeout(()=>{ splash.style.opacity=0; splash.style.transform='translateY(-8px)'; }, 2600);
+  setTimeout(()=> openApp(), 3000);
+});
+
+function openApp(){
+  splash.style.display='none';
+  appRoot.style.display='block';
+  const cur = getCurrent();
+  if(cur){ showHub(cur.username); } else { showLogin(); }
+}
+
+/* show/hide auth */
+function showLogin(){ authSection.style.display='block'; registerSection.style.display='none'; hubSection.style.display='none'; gameSection.style.display='none'; userBadge.style.display='none'; btnLogout.style.display='none'; welcomeText.innerText='Bem-vindo'; }
+function showRegister(){ authSection.style.display='none'; registerSection.style.display='block'; hubSection.style.display='none'; gameSection.style.display='none'; }
+function showHub(username){ authSection.style.display='none'; registerSection.style.display='none'; hubSection.style.display='block'; gameSection.style.display='none'; userLabel.innerText = username; welcomeText.innerText = 'Olá, ' + username; userBadge.innerText = username.slice(0,2).toUpperCase(); userBadge.style.display='flex'; btnLogout.style.display='inline-block'; renderGames(); }
+
+/* register/login logic */
+btnRegister.addEventListener('click', ()=>{
+  const u = document.getElementById('regUser').value.trim();
+  const p = document.getElementById('regPass').value;
+  if(!u || !p || p.length < 4){ alert('Usuário/senha inválidos (mín 4 caracteres)'); return; }
+  const users = getUsers();
+  if(users[u]){ alert('Usuário já existe'); return; }
+  users[u] = { password: p, createdAt: Date.now(), scores: {} };
+  saveUsers(users);
+  setCurrent({ username: u });
+  showHub(u);
+});
+
+btnLogin.addEventListener('click', ()=>{
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPass').value;
+  const users = getUsers();
+  if(!users[u] || users[u].password !== p){ alert('Usuário ou senha incorretos'); return; }
+  setCurrent({ username: u });
+  showHub(u);
+});
+
+hideRegister.addEventListener('click', ()=> showLogin());
+showRegisterBtn.addEventListener('click', ()=> showRegister());
+showHubGuest.addEventListener('click', ()=> { setCurrent({ username:'Convidado' }); openApp(); });
+
+btnLogout.addEventListener('click', ()=> { clearCurrent(); location.reload(); });
+
+/* Games list */
+const GAMES = [
+  { id:'velha', name:'Jogo da Velha', desc:'Clássico jogo 2 jogadores' },
+  { id:'memoria', name:'Memória', desc:'Encontre os pares' },
+  { id:'quiz', name:'Quiz Geral', desc:'Perguntas rápidas' },
+  { id:'snake', name:'Snake', desc:'Coma e cresça' },
+  { id:'quizMat', name:'Quiz Matemático', desc:'Desafios de cálculo' },
+  { id:'numero', name:'Adivinhe o Número', desc:'Acerte o número secreto' },
+  { id:'pong', name:'Pong', desc:'Arcade competitivo' },
+  { id:'tetris', name:'Tetris', desc:'Empilhe as peças' },
+  { id:'forca', name:'Forca', desc:'Descubra a palavra' },
+  { id:'corrida', name:'Corrida 2D', desc:'Desvie dos obstáculos' }
+];
+
+function renderGames(){
+  gamesGrid.innerHTML = '';
+  GAMES.forEach(g=>{
+    const tile = document.createElement('div');
+    tile.className = 'game-tile';
+    tile.innerHTML = `
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <div>
+          <div class="game-title">${g.name}</div>
+          <div class="game-desc">${g.desc}</div>
+        </div>
+        <div style="text-align:right">
+          <button class="play-btn" data-game="${g.id}">JOGAR ▶</button>
+        </div>
+      </div>
+    `;
+    tile.querySelector('.play-btn').addEventListener('click', ()=> startGame(g.id));
+    gamesGrid.appendChild(tile);
+  });
+}
+
+/* Navigation */
+btnBack.addEventListener('click', ()=> {
+  cleanupCurrentGame();
+  gameSection.style.display='none';
+  hubSection.style.display='block';
+  currentGame = null;
+});
+btnRestart.addEventListener('click', ()=> {
+  if(currentGame && window['restart_'+currentGame]) window['restart_'+currentGame]();
+  else if(currentGame) startGame(currentGame);
+});
+
+/* cleanup helper (stop intervals/listeners) */
+function cleanupCurrentGame(){
+  // Pong custom cleanup
+  if(window.cleanup_pong) { try{ window.cleanup_pong(); }catch(e){} }
+  // other games used rAF / intervals and typically reset on restart; attempt safe clears
+  if(window.pongInterval) { clearInterval(window.pongInterval); window.pongInterval = null; }
+  // you can extend for others as needed
+}
+
+/* ============= GAMES ============= */
+let currentGame = null;
+
+/* ----- TicTacToe ----- */
+function initTicTacToe(){
+  currentGame = 'velha';
+  gameTitle.innerText = 'Jogo da Velha';
+  gameSubtitle.innerText = '2 jogadores locais';
+  gameArea.innerHTML = `<div id="tttBoard" class="grid-3"></div><div style="margin-top:10px" id="tttStatus"></div><div style="margin-top:10px" class="btn-row"><button id="tttReset" class="btn-ghost">Reiniciar</button></div>`;
+  const board = Array(9).fill(''); let player='X'; let active=true;
+  const bEl = document.getElementById('tttBoard');
+  function render(){
+    bEl.innerHTML = '';
+    board.forEach((v,i)=>{
+      const c = document.createElement('div'); c.className='board-cell';
+      c.style.height='64px'; c.style.fontSize='28px';
+      c.textContent = v;
+      c.onclick = ()=>{
+        if(!active || board[i]) return;
+        board[i] = player;
+        check();
+        player = player === 'X' ? 'O' : 'X';
+        render();
+      };
+      bEl.appendChild(c);
+    });
+    document.getElementById('tttStatus').innerText = active ? `Vez de ${player}` : 'Jogo finalizado';
+  }
+  function check(){
+    const win = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for(const w of win){ const [a,b,c]=w; if(board[a] && board[a]===board[b] && board[a]===board[c]){ active=false; document.getElementById('tttStatus').innerText = `Vencedor: ${board[a]}`; return; } }
+    if(board.every(x=>x)) { active=false; document.getElementById('tttStatus').innerText = 'Empate!'; }
+  }
+  document.getElementById('tttReset').addEventListener('click', ()=>{ for(let i=0;i<9;i++) board[i]=''; player='X'; active=true; render(); });
+  render();
+  window.restart_velha = ()=> document.getElementById('tttReset').click();
+}
+
+/* ----- Memory ----- */
+function initMemory(){
+  currentGame = 'memoria';
+  gameTitle.innerText = 'Jogo da Memória';
+  gameSubtitle.innerText = 'Encontre os pares';
+  const symbols = ['🍎','🍌','🍒','🍓','🍊','🍋','🍉','🍇'];
+  let cards = [...symbols, ...symbols].sort(()=>Math.random()-0.5);
+  let flipped = [], matched = [];
+  gameArea.innerHTML = `<div id="memBoard" class="grid-4"></div><div style="margin-top:10px" id="memStatus">Encontre os pares</div><div style="margin-top:10px"><button id="memReset" class="btn-ghost">Novo jogo</button></div>`;
+  const board = document.getElementById('memBoard');
+  function render(){
+    board.innerHTML = '';
+    cards.forEach((s,i)=>{
+      const el = document.createElement('div'); el.className='board-cell'; el.style.height='68px'; el.style.fontSize='26px';
+      if(matched.includes(i)) el.textContent = s;
+      else if(flipped.includes(i)) el.textContent = s;
+      else el.textContent = '❓';
+      el.onclick = ()=>{
+        if(flipped.includes(i) || matched.includes(i)) return;
+        flipped.push(i);
+        if(flipped.length===2){ setTimeout(checkMatch,600); }
+        render();
+      };
+      board.appendChild(el);
+    });
+  }
+  function checkMatch(){
+    const [a,b] = flipped;
+    if(cards[a] === cards[b]){ matched.push(a,b); if(matched.length === cards.length) document.getElementById('memStatus').innerText = 'Você venceu!'; }
+    flipped = []; render();
+  }
+  document.getElementById('memReset').addEventListener('click', ()=>{ cards = [...symbols,...symbols].sort(()=>Math.random()-0.5); flipped=[]; matched=[]; document.getElementById('memStatus').innerText = 'Encontre os pares'; render(); });
+  render();
+  window.restart_memoria = ()=> document.getElementById('memReset').click();
+}
+
+/* ----- Quiz Geral ----- */
+function initQuiz(){
+  currentGame = 'quiz';
+  gameTitle.innerText = 'Quiz Geral';
+  gameSubtitle.innerText = 'Teste seu conhecimento';
+  const qlist = [
+    { q:'Qual é a capital do Brasil?', opts:['Rio de Janeiro','São Paulo','Brasília','Salvador'], a:2 },
+    { q:'Quem pintou a Mona Lisa?', opts:['Van Gogh','Picasso','Leonardo da Vinci','Michelangelo'], a:2 },
+    { q:'Qual o maior planeta?', opts:['Terra','Marte','Júpiter','Saturno'], a:2 },
+    { q:'Qual é 5 + 7?', opts:['11','12','13','10'], a:1 },
+    { q:'O que é HTML?', opts:['Linguagem de marcação','Banco de dados','Framework','SO'], a:0 }
+  ];
+  let idx=0, score=0;
+  gameArea.innerHTML = `<div id="quizWrap"></div>`;
+  function render(){
+    const wrap = document.getElementById('quizWrap');
+    if(idx >= qlist.length){ wrap.innerHTML = `<h4>Fim! ${score}/${qlist.length}</h4><div style="margin-top:8px"><button id="qRestart" class="btn-ghost">Recomeçar</button></div>`; document.getElementById('qRestart').onclick = ()=>{ idx=0;score=0; render(); }; window.restart_quiz = ()=> document.getElementById('qRestart').click(); return; }
+    const it = qlist[idx];
+    wrap.innerHTML = `<div><div style="font-weight:800">Pergunta ${idx+1}/${qlist.length}</div><div style="margin-top:8px">${it.q}</div></div><div id="qOpts" style="margin-top:12px"></div>`;
+    const opts = document.getElementById('qOpts');
+    it.opts.forEach((o,i)=>{ const b = document.createElement('button'); b.className='btn-ghost'; b.style.display='block'; b.style.width='100%'; b.style.margin='6px 0'; b.innerText = o; b.onclick = ()=>{ if(i===it.a) score++; idx++; render(); }; opts.appendChild(b); });
+  }
+  render();
+}
+
+/* ----- Snake ----- */
+function initSnake(){
+  currentGame = 'snake';
+  gameTitle.innerText = 'Snake';
+  gameSubtitle.innerText = 'Use as setas para mover';
+  const gridN = 15;
+  let snake = [{x:7,y:7}];
+  let dir = {x:1,y:0};
+  let food = placeFood();
+  let interval = null;
+  let score = 0;
+  gameArea.innerHTML = `<div id="snakeWrap" style="width:360px;padding:6px;border-radius:8px;background:#061026;margin:auto"></div><div style="margin-top:8px;text-align:center">Pontuação: <span id="snakeScore">0</span></div>`;
+  const wrap = document.getElementById('snakeWrap');
+  function draw(){
+    wrap.innerHTML = '';
+    const cellSize = Math.floor(360/gridN) - 4;
+    for(let y=0;y<gridN;y++){
+      const row = document.createElement('div'); row.style.display='flex';
+      for(let x=0;x<gridN;x++){
+        const cell = document.createElement('div');
+        cell.style.width = cell.style.height = (cellSize) + 'px';
+        cell.style.margin = '2px'; cell.style.borderRadius='4px';
+        cell.style.background = '#041327';
+        if(x===food.x && y===food.y) cell.style.background = '#ff6b6b';
+        else if(snake.some(s=>s.x===x && s.y===y)) cell.style.background = '#38bdf8';
+        row.appendChild(cell);
+      }
+      wrap.appendChild(row);
+    }
+  }
+  function move(){
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+    if(head.x < 0 || head.x >= gridN || head.y < 0 || head.y >= gridN || snake.some(s=>s.x===head.x && s.y===head.y)) {
+      clearInterval(interval);
+      alert('Game Over! Pontuação: ' + score);
+      return;
+    }
+    snake.unshift(head);
+    if(head.x === food.x && head.y === food.y){
+      score++; document.getElementById('snakeScore').innerText = score; food = placeFood();
+    } else snake.pop();
+    draw();
+  }
+  function placeFood(){
+    let f;
+    do { f = { x: Math.floor(Math.random()*gridN), y: Math.floor(Math.random()*gridN) } }
+    while(snake.some(s=>s.x===f.x && s.y===f.y));
+    return f;
+  }
+  function start(){ clearInterval(interval); interval = setInterval(move, 160); }
+  document.addEventListener('keydown', (e)=>{
+    if(e.key === 'ArrowUp' && dir.y!==1) dir={x:0,y:-1};
+    if(e.key === 'ArrowDown' && dir.y!==-1) dir={x:0,y:1};
+    if(e.key === 'ArrowLeft' && dir.x!==1) dir={x:-1,y:0};
+    if(e.key === 'ArrowRight' && dir.x!==-1) dir={x:1,y:0};
+  });
+  draw(); start();
+  window.restart_snake = ()=>{ clearInterval(interval); snake=[{x:7,y:7}]; dir={x:1,y:0}; food=placeFood(); score=0; document.getElementById('snakeScore').innerText='0'; draw(); start(); };
+}
+
+/* ----- Quiz Matemático ----- */
+function initMathQuiz(){
+  currentGame = 'quizMat';
+  gameTitle.innerText = 'Quiz Matemático';
+  gameSubtitle.innerText = 'Responda rápido';
+  let qNum=0, score=0, total=8;
+  gameArea.innerHTML = `<div id="mathWrap"></div>`;
+  function gen(){
+    const a = Math.floor(Math.random()*12) + 1 + Math.floor(qNum/2);
+    const b = Math.floor(Math.random()*12) + 1;
+    const ops = ['+','-','*'];
+    const op = ops[Math.floor(Math.random()*ops.length)];
+    let correct;
+    if(op==='+') correct = a+b;
+    if(op==='-') correct = a-b;
+    if(op==='*') correct = a*b;
+    return {a,b,op,correct};
+  }
+  function render(){
+    const wrap = document.getElementById('mathWrap');
+    if(qNum >= total){ wrap.innerHTML = `<h4>Fim! ${score}/${total}</h4><div style="margin-top:8px"><button id="mathRestart" class="btn-ghost">Recomeçar</button></div>`; document.getElementById('mathRestart').onclick = ()=>{ qNum=0;score=0; render(); }; window.restart_quizMat = ()=> document.getElementById('mathRestart').click(); return; }
+    const q = gen();
+    wrap.innerHTML = `<div><div style="font-weight:800">Questão ${qNum+1}/${total}</div><div style="margin-top:8px;font-size:20px">${q.a} ${q.op} ${q.b} = ?</div></div><div id="mathOpts" style="margin-top:10px"></div>`;
+    const opts = document.getElementById('mathOpts'); opts.innerHTML='';
+    const choices = new Set([q.correct]);
+    while(choices.size < 4) choices.add(q.correct + (Math.floor(Math.random()*11)-5));
+    Array.from(choices).sort(()=>Math.random()-0.5).forEach(c=>{
+      const b = document.createElement('button'); b.className='btn-ghost'; b.style.display='block'; b.style.width='100%'; b.style.margin='6px 0'; b.innerText=c;
+      b.onclick = ()=>{ if(c===q.correct) score++; qNum++; render(); };
+      opts.appendChild(b);
+    });
+  }
+  render();
+}
+
+/* ----- Guess Number ----- */
+function initGuessNumber(){
+  currentGame = 'numero';
+  gameTitle.innerText = 'Adivinhe o Número';
+  gameSubtitle.innerText = 'Tente acertar';
+  let min=1, max=100, secret = Math.floor(Math.random()*(max-min+1))+min, tries=0;
+  gameArea.innerHTML = `<div><div class="small muted">Número entre <strong id="gnMin">${min}</strong> e <strong id="gnMax">${max}</strong></div><div style="margin-top:8px"><input id="gnInput" placeholder="Seu palpite" /></div><div style="margin-top:8px"><button id="gnBtn" class="btn-neon">Chutar</button></div><div id="gnFeedback" style="margin-top:8px"></div></div>`;
+  document.getElementById('gnBtn').onclick = ()=>{
+    const v = parseInt(document.getElementById('gnInput').value,10);
+    if(isNaN(v)){ alert('Digite um número válido'); return; }
+    tries++;
+    if(v===secret){ document.getElementById('gnFeedback').innerText = `Acertou! Número ${secret} — tentativas: ${tries}`; }
+    else if(v < secret) document.getElementById('gnFeedback').innerText = 'Muito baixo!';
+    else document.getElementById('gnFeedback').innerText = 'Muito alto!';
+  };
+  window.restart_numero = ()=>{ secret=Math.floor(Math.random()*(max-min+1))+min; tries=0; document.getElementById('gnFeedback').innerText=''; document.getElementById('gnInput').value=''; };
+}
+
+/* ----- Pong (canvas) ----- */
+function initPong(){
+  currentGame = 'pong';
+  gameTitle.innerText = 'Pong';
+  gameSubtitle.innerText = 'W/S (esq) — ↑/↓ (dir)';
+  gameArea.innerHTML = `<canvas id="pongCV" width="640" height="380" style="display:block;margin:auto;border-radius:8px;background:#010a14"></canvas>`;
+  const cv = document.getElementById('pongCV'); const ctx = cv.getContext('2d');
+  let leftY = 150, rightY = 150, ball = {x:320,y:190,vx:4,vy:3,r:8};
+  let leftScore=0,rightScore=0;
+  const paddleH=80, paddleW=10;
+  let upLeft=false,downLeft=false,upRight=false,downRight=false;
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle='rgba(255,255,255,0.06)'; for(let y=10;y<cv.height;y+=24) ctx.fillRect(cv.width/2-1,y,2,12);
+    ctx.fillStyle='#38bdf8'; ctx.fillRect(10,leftY,paddleW,paddleH);
+    ctx.fillStyle='#ff6b6b'; ctx.fillRect(cv.width-20,rightY,paddleW,paddleH);
+    ctx.fillStyle='white'; ctx.beginPath(); ctx.arc(ball.x,ball.y,ball.r,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='rgba(255,255,255,0.8)'; ctx.font='20px monospace'; ctx.fillText(leftScore, cv.width/2-60, 30); ctx.fillText(rightScore, cv.width/2+44, 30);
+  }
+  function step(){
+    if(upLeft) leftY -= 6; if(downLeft) leftY += 6;
+    if(upRight) rightY -= 6; if(downRight) rightY += 6;
+    leftY = Math.max(0, Math.min(cv.height-paddleH, leftY));
+    rightY = Math.max(0, Math.min(cv.height-paddleH, rightY));
+    ball.x += ball.vx; ball.y += ball.vy;
+    if(ball.y < ball.r || ball.y > cv.height - ball.r) ball.vy *= -1;
+    if(ball.x - ball.r < 20 && ball.y > leftY && ball.y < leftY + paddleH){ ball.vx *= -1; ball.x = 20 + ball.r; }
+    if(ball.x + ball.r > cv.width-20 && ball.y > rightY && ball.y < rightY + paddleH){ ball.vx *= -1; ball.x = cv.width-20 - ball.r; }
+    if(ball.x < 0){ rightScore++; resetBall(); }
+    if(ball.x > cv.width){ leftScore++; resetBall(); }
+    draw();
+  }
+  function resetBall(){ ball.x = cv.width/2; ball.y = cv.height/2; ball.vx = (Math.random()>0.5?4:-4); ball.vy = (Math.random()>0.5?3:-3); }
+  function kdown(e){ if(e.key==='w') upLeft=true; if(e.key==='s') downLeft=true; if(e.key==='ArrowUp') upRight=true; if(e.key==='ArrowDown') downRight=true; }
+  function kup(e){ if(e.key==='w') upLeft=false; if(e.key==='s') downLeft=false; if(e.key==='ArrowUp') upRight=false; if(e.key==='ArrowDown') downRight=false; }
+  window.pongInterval = setInterval(step, 20);
+  document.addEventListener('keydown', kdown);
+  document.addEventListener('keyup', kup);
+  window.cleanup_pong = ()=>{ clearInterval(window.pongInterval); document.removeEventListener('keydown', kdown); document.removeEventListener('keyup', kup); };
+  window.restart_pong = ()=>{ leftScore=0; rightScore=0; resetBall(); };
+}
+
+/* ----- Tetris (simplified) ----- */
+function initTetris(){
+  currentGame = 'tetris';
+  gameTitle.innerText = 'Tetris';
+  gameSubtitle.innerText = '← → mover | ↑ girar | ↓ acelerar';
+  gameArea.innerHTML = `<div style="display:flex;gap:12px;align-items:flex-start"><canvas id="tetrisCV" width="240" height="432" style="background:#06122b;border-radius:8px"></canvas><div style="min-width:160px"><div class="small muted">Controles</div><div>← → mover | ↑ girar | ↓ acelerar</div><div id="tetrisInfo" style="margin-top:12px"></div></div></div>`;
+  const cv = document.getElementById('tetrisCV'), ctx = cv.getContext('2d');
+  const cols = 10, rows = 18, block = 24;
+  const field = Array.from({length:rows}, ()=>Array(cols).fill(0));
+  const pieces = {
+    I: [[1,1,1,1]],
+    O: [[2,2],[2,2]],
+    T: [[0,3,0],[3,3,3]],
+    L: [[0,4],[0,4],[4,4]],
+    J: [[5,0],[5,0],[5,5]],
+    S: [[0,6,6],[6,6,0]],
+    Z: [[7,7,0],[0,7,7]]
+  };
+  const colors = {1:'#06b6d4',2:'#f97316',3:'#a78bfa',4:'#f472b6',5:'#34d399',6:'#facc15',7:'#fb7185'};
+  let cur = spawn();
+  let dropInterval = 700, last = Date.now(), score = 0, gameOver=false;
+  function spawn(){
+    const keys = Object.keys(pieces); const k = keys[Math.floor(Math.random()*keys.length)];
+    return { shape: pieces[k].map(r=>r.slice()), x: Math.floor((cols - pieces[k][0].length)/2), y: 0 };
+  }
+  function rotate(shape){
+    const H = shape.length, W = shape[0].length;
+    const res = Array.from({length:W}, ()=>Array(H).fill(0));
+    for(let y=0;y<H;y++) for(let x=0;x<W;x++) res[x][H-1-y]=shape[y][x];
+    return res;
+  }
+  function collide(s,x,y){
+    for(let r=0;r<s.length;r++) for(let c=0;c<s[r].length;c++) if(s[r][c]){
+      const fx = x + c, fy = y + r;
+      if(fx<0||fx>=cols||fy>=rows) return true;
+      if(fy>=0 && field[fy][fx]) return true;
+    }
+    return false;
+  }
+  function merge(s,x,y){
+    for(let r=0;r<s.length;r++) for(let c=0;c<s[r].length;c++) if(s[r][c] && y+r>=0) field[y+r][x+c]=s[r][c];
+  }
+  function clearLines(){
+    let cleared=0;
+    for(let r=rows-1;r>=0;r--){
+      if(field[r].every(v=>v!==0)){ field.splice(r,1); field.unshift(Array(cols).fill(0)); cleared++; r++; }
+    }
+    if(cleared){ score += cleared*10; document.getElementById('tetrisInfo').innerText = 'Score: '+score; }
+  }
+  function drop(){
+    if(gameOver) return;
+    if(!collide(cur.shape, cur.x, cur.y+1)) cur.y++;
+    else {
+      merge(cur.shape, cur.x, cur.y);
+      clearLines();
+      cur = spawn();
+      if(collide(cur.shape, cur.x, cur.y)){ gameOver=true; alert('Game Over! Score: '+score); }
+    }
+    draw();
+  }
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+      if(field[r][c]) { ctx.fillStyle = colors[field[r][c]]; ctx.fillRect(c*block, r*block, block-1, block-1); }
+    }
+    for(let r=0;r<cur.shape.length;r++) for(let c=0;c<cur.shape[r].length;c++) if(cur.shape[r][c]){
+      ctx.fillStyle = colors[cur.shape[r][c]];
+      ctx.fillRect((cur.x+c)*block, (cur.y+r)*block, block-1, block-1);
+    }
+  }
+  function tetrisKey(e){
+    if(gameOver) return;
+    if(e.key === 'ArrowLeft'){ if(!collide(cur.shape, cur.x-1, cur.y)) cur.x--; }
+    if(e.key === 'ArrowRight'){ if(!collide(cur.shape, cur.x+1, cur.y)) cur.x++; }
+    if(e.key === 'ArrowDown'){ if(!collide(cur.shape, cur.x, cur.y+1)) cur.y++; }
+    if(e.key === 'ArrowUp'){ let r = rotate(cur.shape); if(!collide(r, cur.x, cur.y)) cur.shape=r; }
+    draw();
+  }
+  document.addEventListener('keydown', tetrisKey);
+  function loop(){
+    const now = Date.now();
+    if(now - last > dropInterval){ drop(); last = now; }
+    if(!gameOver) requestAnimationFrame(loop);
+  }
+  draw(); loop();
+  window.restart_tetris = ()=>{ for(let r=0;r<rows;r++) for(let c=0;c<cols;c++) field[r][c]=0; cur=spawn(); score=0; gameOver=false; draw(); };
+}
+
+/* ----- Forca ----- */
+function initHangman(){
+  currentGame = 'forca';
+  gameTitle.innerText = 'Forca';
+  gameSubtitle.innerText = 'Descubra a palavra';
+  const words = ['JAVASCRIPT','PROGRAMAR','COMPUTADOR','ARCOIRIS','ELEFANTE','GALAXIA','VIDEOGAME','DESAFIO'];
+  let secret = words[Math.floor(Math.random()*words.length)];
+  let guessed = new Set(); let wrong = 0;
+  gameArea.innerHTML = `<div id="hangWord" style="font-size:22px;letter-spacing:6px"></div><div id="hangLetters" style="margin-top:12px"></div><div style="margin-top:10px">Erros: <span id="hangWrong">0</span></div><div style="margin-top:8px"><button id="hangReset" class="btn-ghost">Novo</button></div>`;
+  function render(){
+    document.getElementById('hangWord').innerText = secret.split('').map(c=> guessed.has(c) ? c : '_').join(' ');
+    const lettersEl = document.getElementById('hangLetters'); lettersEl.innerHTML='';
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ch=>{
+      const b = document.createElement('button'); b.className='btn-ghost'; b.style.margin='4px'; b.innerText=ch;
+      b.onclick = ()=>{
+        if(guessed.has(ch) || wrong >= 6) return;
+        guessed.add(ch);
+        if(!secret.includes(ch)) wrong++;
+        document.getElementById('hangWrong').innerText = wrong;
+        checkEnd(); render();
+      };
+      if(guessed.has(ch)) b.disabled = true;
+      lettersEl.appendChild(b);
+    });
+  }
+  function checkEnd(){
+    const done = secret.split('').every(c=>guessed.has(c));
+    if(done) setTimeout(()=> alert('Você ganhou! Palavra: '+secret), 150);
+    if(wrong >= 6) setTimeout(()=> alert('Você perdeu! Palavra: '+secret), 150);
+  }
+  document.getElementById('hangReset').onclick = ()=>{ secret = words[Math.floor(Math.random()*words.length)]; guessed=new Set(); wrong=0; document.getElementById('hangWrong').innerText='0'; render(); };
+  render();
+  window.restart_forca = ()=> document.getElementById('hangReset').click();
+}
+
+/* ----- Corrida 2D ----- */
+function initRace(){
+  currentGame = 'corrida';
+  gameTitle.innerText = 'Corrida 2D';
+  gameSubtitle.innerText = 'Use ← → para desviar';
+  gameArea.innerHTML = `<canvas id="raceCV" width="360" height="500" style="background:#091029;border-radius:10px;display:block;margin:auto"></canvas><div style="margin-top:8px;text-align:center" class="small muted">Use ← →</div>`;
+  const cv = document.getElementById('raceCV'); const ctx = cv.getContext('2d');
+  const player = { x: cv.width/2 - 15, y: cv.height - 80, w:30, h:50 };
+  let obstacles = [], speed = 2, keys = {left:false,right:false}, score=0;
+  document.addEventListener('keydown', e=>{ if(e.key==='ArrowLeft') keys.left=true; if(e.key==='ArrowRight') keys.right=true; });
+  document.addEventListener('keyup', e=>{ if(e.key==='ArrowLeft') keys.left=false; if(e.key==='ArrowRight') keys.right=false; });
+  function step(){
+    if(keys.left) player.x -= 6; if(keys.right) player.x += 6;
+    player.x = Math.max(10, Math.min(cv.width - player.w - 10, player.x));
+    if(Math.random() < 0.03) obstacles.push({x: 20 + Math.random()*(cv.width-60), y:-40, w: 40, h:20});
+    obstacles.forEach(o=> o.y += speed);
+    obstacles = obstacles.filter(o=> o.y < cv.height + 50);
+    for(const o of obstacles){ if(!(player.x > o.x+o.w || player.x+player.w < o.x || player.y > o.y+o.h || player.y+player.h < o.y)){ alert('Colidiu! Score: '+score); obstacles=[]; score=0; break; } }
+    obstacles.forEach(o=>{ if(!o.passed && o.y > player.y + player.h){ o.passed = true; score++; } });
+    draw(); requestAnimationFrame(step);
+  }
+  function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ctx.fillStyle = '#0b1830'; ctx.fillRect(10,0,cv.width-20,cv.height);
+    ctx.fillStyle='rgba(255,255,255,0.06)'; for(let y=0;y<cv.height;y+=40) ctx.fillRect(cv.width/2-3,y,6,24);
+    obstacles.forEach(o=>{ ctx.fillStyle='#ef4444'; ctx.fillRect(o.x,o.y,o.w,o.h); });
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(player.x, player.y, player.w, player.h);
+    ctx.fillStyle='white'; ctx.font='16px monospace'; ctx.fillText('Score: '+score, 12, 20);
+  }
+  step();
+  window.restart_corrida = ()=>{ obstacles=[]; score=0; };
+}
+
+/* ----- Start game wrapper ----- */
+function startGame(id){
+  cleanupCurrentGame();
+  gameArea.innerHTML = '';
+  gameSection.style.display = 'block';
+  gameSection.classList.add('show');
+  hubSection.style.display = 'none';
+  switch(id){
+    case 'velha': initTicTacToe(); break;
+    case 'memoria': initMemory(); break;
+    case 'quiz': initQuiz(); break;
+    case 'snake': initSnake(); break;
+    case 'quizMat': initMathQuiz(); break;
+    case 'numero': initGuessNumber(); break;
+    case 'pong': initPong(); break;
+    case 'tetris': initTetris(); break;
+    case 'forca': initHangman(); break;
+    case 'corrida': initRace(); break;
+    default: gameArea.innerText = 'Jogo não disponível'; break;
+  }
+}
+
+/* ensure restart handlers exist */
+window.restart_velha = window.restart_velha || function(){};
+window.restart_memoria = window.restart_memoria || function(){};
+window.restart_quiz = window.restart_quiz || function(){};
+window.restart_snake = window.restart_snake || function(){};
+window.restart_quizMat = window.restart_quizMat || function(){};
+window.restart_numero = window.restart_numero || function(){};
+window.restart_pong = window.restart_pong || function(){};
+window.restart_tetris = window.restart_tetris || function(){};
+window.restart_forca = window.restart_forca || function(){};
+window.restart_corrida = window.restart_corrida || function(){};
+
+/* safety cleanup on page unload */
+window.addEventListener('beforeunload', ()=> cleanupCurrentGame());
+
+</script>
+</body>
+</html>
